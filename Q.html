@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة امتحانات علم الوراثة - الأسبوع الثاني</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Neutrals with Teal Accents (Stone-50, Stone-800, Teal-600) -->
+    <!-- Application Structure Plan: A dashboard-style SPA to transform a static markdown exam document into an interactive study portal. Features an overview section with a visualization of topic distribution, and a tabbed interface to easily navigate between exams without excessive scrolling. Each question is presented as an interactive card that can be marked as "reviewed" to track study progress, enhancing active engagement. -->
+    <!-- Visualization & Content Choices: 1. Donut Chart (Chart.js) -> Goal: Inform about exam topic distribution -> Justification: Gives a quick visual summary of what the student needs to prepare for -> NO SVG/Mermaid used. 2. Tabbed Navigation -> Goal: Organize -> Justification: Prevents cognitive overload by showing one exam at a time. 3. Interactive Checkboxes -> Goal: Engagement -> Justification: Allows students to track their self-assessment progress. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            900: '#134e4a',
+                        },
+                        neutral: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            800: '#292524',
+                            900: '#1c1917',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #fafaf9;
+            color: #292524;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .question-card {
+            transition: all 0.3s ease;
+        }
+        .question-card.completed {
+            border-right: 4px solid #0d9488;
+            background-color: #f0fdfa;
+            opacity: 0.85;
+        }
+        .math-text {
+            direction: ltr;
+            display: inline-block;
+            font-family: monospace;
+            background: #f5f5f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-neutral-800 pb-20">
+
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🧬</span>
+                    <h1 class="text-xl font-bold text-neutral-900">بوابة امتحانات علم الوراثة</h1>
+                </div>
+                <div>
+                    <span class="bg-brand-100 text-brand-900 text-sm font-semibold px-3 py-1 rounded-full">الفصل الخامس - الأسبوع الثاني</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <section class="bg-white rounded-2xl shadow-sm border border-neutral-100 p-6 md:p-8">
+            <h2 class="text-2xl font-bold text-neutral-900 mb-4">نظرة عامة على محتوى الأسبوع</h2>
+            <p class="text-neutral-600 mb-8 text-lg leading-relaxed">
+                مرحباً بك في منصة المراجعة التفاعلية لمادة علم الوراثة. يغطي هذا الأسبوع مواضيع متقدمة تتطلب تركيزاً وتحليلاً عميقاً، مثل تداخل الفعل الجيني، الأليلات المتعددة (فصائل الدم والعامل الريسي)، وسلسلة أليلات لون الفراء. استخدم الرسم البياني أدناه لمعرفة التوزيع التقريبي للمواضيع، ثم انتقل للامتحانات واختبر معلوماتك.
+            </p>
+
+            <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="w-full md:w-1/2 space-y-4">
+                    <div class="bg-neutral-50 p-4 rounded-xl border border-neutral-200">
+                        <h3 class="font-bold text-brand-600 mb-2">كيف تستخدم هذه البوابة؟</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-700">
+                            <li>تنقل بين الامتحانات باستخدام <strong>التبويبات</strong> في القسم التالي.</li>
+                            <li>اقرأ كل سؤال بتمعن، الأسئلة مصممة بمستوى صعوبة متقدم.</li>
+                            <li>بعد حلك للسؤال في مسودتك، انقر على زر <strong>"تحديد كمكتمل"</strong> لتتبع تقدمك.</li>
+                            <li>تأكد من إتمام الامتحان التراكمي الشامل في نهاية الأسبوع.</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="w-full md:w-1/2 flex justify-center">
+                    <div class="chart-container">
+                        <canvas id="topicsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-neutral-900 mb-2">استكشاف الامتحانات</h2>
+                <p class="text-neutral-600">اختر الامتحان للبدء بالمراجعة وحل الأسئلة.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2 mb-6 border-b border-neutral-200 pb-2">
+                <button onclick="switchTab('exam1')" id="btn-exam1" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-sm md:text-base transition-colors bg-brand-600 text-white">
+                    امتحان رقم (1)
+                </button>
+                <button onclick="switchTab('exam2')" id="btn-exam2" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-sm md:text-base transition-colors bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
+                    امتحان رقم (2)
+                </button>
+                <button onclick="switchTab('exam3')" id="btn-exam3" class="tab-btn px-6 py-3 rounded-t-lg font-bold text-sm md:text-base transition-colors bg-neutral-100 text-neutral-600 hover:bg-neutral-200">
+                    🏆 التراكمي الشامل
+                </button>
+            </div>
+
+            <div id="exam1" class="tab-content active space-y-6">
+                <div class="bg-brand-50 border border-brand-100 p-4 rounded-xl mb-6">
+                    <h3 class="text-xl font-bold text-brand-900 mb-1">امتحان رقم (1): تداخل الفعل الجيني + الأليلات المتعددة (فصائل الدم ABO)</h3>
+                    <p class="text-brand-600 text-sm">ملاحظة: أجب عن جميع الأسئلة الآتية. (لكل سؤال 20 درجة، المجموع: 100)</p>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q1-1">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س1 (مسألة عكسية واستنتاجية):</h4>
+                        <button onclick="toggleComplete('q1-1')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4 leading-relaxed">ضُرب نبات قرع أبيض الثمار بنبات قرع آخر مجهول اللون، فظهرت نباتات الجيل الأول بالنسب الآتية: (1/2 أبيض الثمار، 3/8 أصفر الثمار، 1/8 أخضر الثمار).</p>
+                    <ul class="list-disc list-inside space-y-1 text-neutral-700 mr-2">
+                        <li>استنتج الطرز الوراثية للآباء بدقة.</li>
+                        <li>وماذا يسمى هذا النوع من التداخل الجيني؟ مع ذكر النسبة المظهرية المتوقعة لو تم تضريب أفراد بيضاء هجينة للصفتين معاً.</li>
+                    </ul>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q1-2">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س2 (مفاهيم متعددة):</h4>
+                        <button onclick="toggleComplete('q1-2')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4">عرف <strong>أربعة</strong> مما يأتي تعريفاً علمياً دقيقاً، مع ذكر الطراز الوراثي لكل منها (إن وجد):</p>
+                    <ol class="list-decimal list-inside space-y-2 text-neutral-700 font-semibold mr-2">
+                        <li>تداخل الفعل الجيني (Epistasis).</li>
+                        <li>الأليلات المتعددة.</li>
+                        <li>شكل العرف الجوزي.</li>
+                        <li>المستضدات السطحية (في فصائل الدم).</li>
+                        <li>الأليل <span class="math-text">i</span>.</li>
+                    </ol>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q1-3">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س3 (أسئلة التعليل التحليلية):</h4>
+                        <button onclick="toggleComplete('q1-3')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4">علل علمياً <strong>لثلاثة</strong> مما يأتي:</p>
+                    <ol class="list-decimal list-inside space-y-3 text-neutral-700 mr-2">
+                        <li>ظهور شكل العرف الجوزي في الدجاج عند تضريب سلالة ذات عرف وردي نقي مع سلالة ذات عرف بازلائي نقي، رغم عدم امتلاك الأبوين لهذا الشكل.</li>
+                        <li>تعد صفة فصائل الدم (ABO) في الإنسان مثالاً على ثلاث ظواهر وراثية مختلفة في نفس الوقت.</li>
+                        <li>يحور تداخل الفعل الجيني في لون ثمار القرع النسبة المندلية المتوقعة (9:3:3:1) إلى (12:3:1).</li>
+                        <li>يعتبر الشخص الذي يحمل فصيلة الدم (O) واهباً عاماً، بينما يعتبر (AB) مستلماً عاماً.</li>
+                    </ol>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q1-4">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س4 (مسألة دمج مجاميع الدم والعرف):</h4>
+                        <button onclick="toggleComplete('q1-4')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4 leading-relaxed">لُقّح ديك ذو عرف جوزي، مجاميع دمه (A) بدجاجة ذات عرف مفرد مجاميع دمها (B). فنتج عدد من الأفراخ، كان من بينهم فرخ ذو عرف بازلائي ومجموعة دمه (O).</p>
+                    <ul class="list-disc list-inside space-y-2 text-neutral-700 mr-2">
+                        <li>استخرج الطرز الوراثية للآباء وجميع الأفراخ الناتجة المحتملة.</li>
+                        <li>ما هي نسبة الأفراخ التي تحمل عرفاً وردياً وفصيلة دم (AB) من بين النسل الناتج؟</li>
+                    </ul>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q1-5">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س5 (المقارنة الشاملة):</h4>
+                        <button onclick="toggleComplete('q1-5')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4">قارن بين فصيلة الدم (A) وفصيلة الدم (O) من حيث:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-neutral-700 bg-neutral-50 p-4 rounded-lg">
+                        <p>أ) أنواع المستضدات الموجودة على سطح كريات الدم الحمراء.</p>
+                        <p>ب) أنواع الأجسام المضادة في المصل.</p>
+                        <p>ج) الطرز الوراثية الممكنة.</p>
+                        <p>د) لمن يمكن التبرع بالدم (نظرياً وبشكل عام).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="exam2" class="tab-content space-y-6">
+                <div class="bg-brand-50 border border-brand-100 p-4 rounded-xl mb-6">
+                    <h3 class="text-xl font-bold text-brand-900 mb-1">امتحان رقم (2): العامل الريسي (Rh) + سلسلة أليلات لون الفراء في الأرانب</h3>
+                    <p class="text-brand-600 text-sm">ملاحظة: أجب عن جميع الأسئلة الآتية. (لكل سؤال 20 درجة، المجموع: 100)</p>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q2-1">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س1 (مسألة العامل الريسي والأمراض):</h4>
+                        <button onclick="toggleComplete('q2-1')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4 leading-relaxed">تزوج رجل فصيلة دمه <span class="math-text">B+</span> (موجب العامل الريسي) من امرأة فصيلة دمها <span class="math-text">A-</span> (سالبة العامل الريسي)، فأنجبا طفلاً فصيلة دمه <span class="math-text">O-</span>، ثم أنجبا طفلاً ثانياً أصيب بمرض اليرقان (Erythroblastosis fetalis) ومات بعد الولادة.</p>
+                    <ul class="list-disc list-inside space-y-2 text-neutral-700 mr-2">
+                        <li>فسر سبب موت الطفل الثاني وراثياً ومناعياً، وما هو طرازه المظهري والوراثي؟</li>
+                        <li>استخرج الطرز الوراثية للآباء.</li>
+                        <li>ما هو الإجراء الطبي اللازم اتخاذه لحماية الطفل الثالث؟</li>
+                    </ul>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q2-2">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س2 (مسألة سلسلة الأليلات - الأرانب):</h4>
+                        <button onclick="toggleComplete('q2-2')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4">أرنب رمادي اللون، ضُرب بأنثيين:</p>
+                    <ul class="list-disc list-inside space-y-2 text-neutral-700 mb-4 mr-2">
+                        <li>الأولى (أنثى فضية - شينشيلا)، فأنجبت أرانب من بينها أرنب أمهق.</li>
+                        <li>الثانية (أنثى هملايا)، فأنجبت أرانب من بينها أرنب فضي (شينشيلا).</li>
+                    </ul>
+                    <p class="text-neutral-800 font-semibold">استنتج الطراز الوراثي للذكر (الرمادي) وللأنثيين، مبيناً الطرز الوراثية للأبناء في كل تزاوج.</p>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q2-3">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س3 (تفسير الظواهر):</h4>
+                        <button onclick="toggleComplete('q2-3')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4">علل ما يأتي تعليلاً دقيقاً (أجب عن ثلاثة):</p>
+                    <ol class="list-decimal list-inside space-y-3 text-neutral-700 mr-2">
+                        <li>عدم إصابة الطفل الأول (موجب العامل الريسي) بمرض اليرقان إذا كانت أمه سالبة العامل الريسي والأب موجب.</li>
+                        <li>تلون أطراف أرنب الهملايا (الأنف، الأذنين، الذيل، الأقدام) باللون الأسود بينما يبقى باقي الجسم أبيض.</li>
+                        <li>كثرة وتعدد الطرز الوراثية لصفة لون الفراء في الأرانب مقارنة بصفة المندلية العادية.</li>
+                        <li>الأفراد الحاملون للطراز الوراثي <span class="math-text">Rh+ Rh-</span> لا يعانون من أي مشاكل مناعية تجاه العامل الريسي الخاص بهم.</li>
+                    </ol>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q2-4">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س4 (الطرز والمفاهيم):</h4>
+                        <button onclick="toggleComplete('q2-4')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-6">
+                        <div>
+                            <p class="font-bold text-neutral-800 mb-2">أ) اكتب الطراز الوراثي الدقيق لكل مما يأتي:</p>
+                            <ol class="list-decimal list-inside space-y-2 text-neutral-700 mr-2">
+                                <li>أرنب رمادي أنجب فرداً أمهق وفرداً هملايا.</li>
+                                <li>شخص موجب العامل الريسي (هجين) ومجموعة دمه (AB).</li>
+                                <li>أرنب فضي (شينشيلا) نقي.</li>
+                                <li>امرأة سالبة العامل الريسي تشكل أجساماً مضادة (Anti-Rh) في دمها.</li>
+                            </ol>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg">
+                            <p class="font-bold text-neutral-800 mb-2">ب) عرف <span class="text-brand-600">ثلاثة</span> مما يأتي:</p>
+                            <p class="text-neutral-700 leading-relaxed">مرض اليرقان لحديثي الولادة، أليل الهملايا <span class="math-text">c^h</span>، مستضد (D)، الأجسام المضادة (Antibodies).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q2-5">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س5 (مسألة دمج مجاميع الدم والعامل الريسي):</h4>
+                        <button onclick="toggleComplete('q2-5')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <p class="text-neutral-700 mb-4 leading-relaxed">في أحد المستشفيات، حدث اختلاط بين طفلين حديثي الولادة. الطفل الأول فصيلة دمه <span class="math-text">O+</span>، والطفل الثاني فصيلة دمه <span class="math-text">AB-</span>.</p>
+                    <div class="bg-brand-50 border border-brand-100 p-4 rounded-lg mb-4 space-y-2 font-semibold">
+                        <p class="text-brand-900">العائلة الأولى: الأب <span class="math-text text-brand-700">A+</span> والأم <span class="math-text text-brand-700">B-</span>.</p>
+                        <p class="text-brand-900">العائلة الثانية: الأب <span class="math-text text-brand-700">AB+</span> والأم <span class="math-text text-brand-700">O+</span>.</p>
+                    </div>
+                    <p class="text-neutral-800 font-bold">بصفتك خبيراً في الوراثة، لمن يعود كل طفل؟ أثبت ذلك علمياً باستخدام التضريبات الوراثية.</p>
+                </div>
+            </div>
+
+            <div id="exam3" class="tab-content space-y-6">
+                <div class="bg-amber-100 border border-amber-200 p-4 rounded-xl mb-6 flex items-center gap-3">
+                    <span class="text-3xl">🏆</span>
+                    <div>
+                        <h3 class="text-xl font-bold text-amber-900 mb-1">الامتحان التراكمي الشامل (مواضيع الأسبوع الثاني)</h3>
+                        <p class="text-amber-700 text-sm">ملاحظة: أجب عن جميع الأسئلة. يتكون الامتحان من 5 أسئلة، لكل سؤال فرعان (أ، ب).</p>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q3-1">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س1:</h4>
+                        <button onclick="toggleComplete('q3-1')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-amber-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (أ) - مسألة استنتاجية مركبة:</p>
+                            <p class="text-neutral-700 leading-relaxed mb-2">رجل موجب العامل الريسي فصيلة دمه (A)، تزوج من امرأة سالبة العامل الريسي فصيلة دمها (B). أنجبا طفلة سالبة العامل الريسي فصيلة دمها (O). وعندما كبرت هذه الطفلة تزوجت من رجل فصيلة دمه (AB) وموجب العامل الريسي نقي.</p>
+                            <p class="text-neutral-800 font-semibold">استخرج الطرز الوراثية لجميع الأفراد المذكورين، وما هي احتمالات فصائل الدم والعامل الريسي لأبناء هذه الطفلة مستقبلاً؟</p>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-emerald-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (ب) - تعاريف شاملة:</p>
+                            <p class="text-neutral-700">عرف <strong>أربعة</strong> مما يأتي تعريفاً مفصلاً: 1. شكل العرف المفرد 2. الأجسام المضادة (Anti-D) 3. تداخل الفعل الجيني المتفوق 4. الأليل المسبب للمهق في الأرانب <span class="math-text">c</span> 5. انعدام السيادة (للمراجعة والربط).</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q3-2">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س2:</h4>
+                        <button onclick="toggleComplete('q3-2')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-amber-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (أ) - مسألة تحليلية (لون الثمرة):</p>
+                            <p class="text-neutral-700 leading-relaxed">عند تضريب نبات قرع أبيض الثمار مع نبات أصفر الثمار، ظهرت نباتات الجيل الأول جميعها بيضاء الثمار. وعند إجراء تلقيح ذاتي لأفراد الجيل الأول، ما هي الطرز المظهرية المتوقعة للجيل الثاني؟ وما هي نسبتها؟</p>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-emerald-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (ب) - علل ما يأتي (أجب عن نقطتين):</p>
+                            <ol class="list-decimal list-inside space-y-2 text-neutral-700 mr-2">
+                                <li>لا يمكن لشخصين من فصيلة الدم (AB) إنجاب طفل فصيلة دمه (O) مهما كانت الظروف المندلية.</li>
+                                <li>لا يظهر تأثير الأليل <span class="math-text">c^h</span> في أرنب الهملايا إذا تم تربيته في بيئة دافئة جداً.</li>
+                                <li>سيادة الأليل <span class="math-text">W</span> على الأليل <span class="math-text">Y</span> في نبات القرع، رغم أنهما يتحكمان بصفتين مختلفتين للون.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q3-3">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س3:</h4>
+                        <button onclick="toggleComplete('q3-3')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-amber-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (أ) - المقارنات:</p>
+                            <p class="text-neutral-700 mb-2">قارن بين كل مما يأتي:</p>
+                            <ol class="list-decimal list-inside space-y-2 text-neutral-700 mr-2">
+                                <li>أرنب الشينشيلا (الفضي) وأرنب الهملايا (من حيث الطراز المظهري وتأثير البيئة).</li>
+                                <li>التداخل الجيني الذي يؤدي للنسبة (12:3:1) والتداخل الذي لا يغير النسبة المندلية كظهور العرف الجوزي (9:3:3:1) (من حيث التسمية وآلية العمل).</li>
+                            </ol>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-emerald-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (ب) - اكتب الطراز الوراثي الدقيق لـ (خمسة) مما يأتي:</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-neutral-700 mr-2">
+                                <div>1. ديك ذو عرف وردي هجين.</div>
+                                <div>2. أرنب أمهق.</div>
+                                <div>3. شخص فصيلة دمه <span class="math-text">B-</span> نقي لفصيلة الدم.</div>
+                                <div>4. نبات قرع أخضر الثمار.</div>
+                                <div>5. أرنب رمادي هجين للشينشيلا.</div>
+                                <div>6. طفل مصاب باليرقان لحديثي الولادة.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q3-4">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س4:</h4>
+                        <button onclick="toggleComplete('q3-4')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-amber-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (أ) - مسألة أرانب مركبة:</p>
+                            <p class="text-neutral-700 leading-relaxed">تم تضريب أرنب رمادي بأرنب أمهق، فكان نصف النسل رمادي والنصف الآخر هملايا. استنتج الطرز الوراثية للآباء والأبناء مع إجراء التضريب، مبيناً ما هو تسلسل السيادة في سلسلة أليلات الأرانب؟</p>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-emerald-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (ب) - أكمل الفراغات العلمية الآتية بدقة (اختر أربعة):</p>
+                            <ol class="list-decimal list-inside space-y-3 text-neutral-700 mr-2">
+                                <li>إذا امتلك شخص المستضد (A) والمستضد (B) معاً، فإنه لا يمتلك أي <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span> في مصل دمه.</li>
+                                <li>الطراز الوراثي للدجاج ذو العرف البازلائي النقي هو <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span>.</li>
+                                <li>يُعطى للأم الـ <span class="math-text">Rh-</span> حقنة تحتوي على <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span> مباشرة بعد ولادتها لطفل <span class="math-text">Rh+</span>.</li>
+                                <li>في تداخل الفعل الجيني في القرع، الأليل المتنحي للون الأبيض <span class="math-text">w</span> يسمح بظهور اللون <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span> إذا وجد الأليل <span class="math-text">Y</span>.</li>
+                                <li>يتحكم في توريث مجاميع الدم (ABO) <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span> أليلات، بينما يمتلك الفرد الواحد منها <span class="inline-block w-24 border-b border-neutral-400 border-dashed"></span> فقط.</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="question-card bg-white p-6 rounded-xl shadow-sm border border-neutral-200" id="q3-5">
+                    <div class="flex justify-between items-start mb-4 gap-4">
+                        <h4 class="font-bold text-lg text-neutral-800">س5:</h4>
+                        <button onclick="toggleComplete('q3-5')" class="shrink-0 bg-neutral-100 hover:bg-brand-100 text-neutral-600 hover:text-brand-600 px-3 py-1 rounded text-sm transition-colors">تحديد كمكتمل ✓</button>
+                    </div>
+                    <div class="space-y-4">
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-amber-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (أ) - تصحيح المفاهيم الخاطئة:</p>
+                            <p class="text-neutral-700 mb-2">أعد كتابة العبارات الآتية بعد تصحيحها بشكل علمي (صحح الخطأ فقط):</p>
+                            <ol class="list-decimal list-inside space-y-2 text-neutral-700 mr-2">
+                                <li>الأب موجب العامل الريسي النقي يمكن أن ينجب طفلاً سالب العامل الريسي إذا كانت الأم هجينة.</li>
+                                <li>جميع الأرانب الرمادية تمتلك طرازاً وراثياً نقياً (CC) لأن الرمادي هو السائد على الجميع.</li>
+                                <li>فصيلة الدم (AB) تنتج بسبب سيادة تامة لمستضد A على مستضد B.</li>
+                            </ol>
+                        </div>
+                        <div class="bg-neutral-50 p-4 rounded-lg border-r-4 border-emerald-400">
+                            <p class="font-bold text-neutral-800 mb-2">فرع (ب) - سؤال تحدي (استنتاج من النسب):</p>
+                            <p class="text-neutral-700 leading-relaxed">في تجربة على الدجاج، لُقّح ديك ذو عرف بازلائي بدجاجة ذات عرف وردي. كانت النتيجة في الأفراخ كالتالي: (25% جوزي، 25% وردي، 25% بازلائي، 25% مفرد).</p>
+                            <p class="text-neutral-800 font-semibold mt-2">بين الطرز الوراثية للآباء، وكيف ظهر العرف المفرد والجوزي رغم عدم وجودهما في الآباء؟</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // State Management
+        let appState = {
+            completedQuestions: JSON.parse(localStorage.getItem('completedExamsData')) || [],
+            currentTab: 'exam1'
+        };
+
+        // Navigation Logic
+        function switchTab(tabId) {
+            // Update State
+            appState.currentTab = tabId;
+
+            // Hide all content
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.remove('active');
+            });
+            // Reset all buttons
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-brand-600', 'text-white');
+                el.classList.add('bg-neutral-100', 'text-neutral-600');
+            });
+
+            // Show selected content
+            document.getElementById(tabId).classList.add('active');
+            // Highlight selected button
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('bg-neutral-100', 'text-neutral-600');
+            activeBtn.classList.add('bg-brand-600', 'text-white');
+        }
+
+        // Interaction Logic
+        function toggleComplete(questionId) {
+            const index = appState.completedQuestions.indexOf(questionId);
+            const card = document.getElementById(questionId);
+            const btn = card.querySelector('button');
+
+            if (index === -1) {
+                // Mark as completed
+                appState.completedQuestions.push(questionId);
+                card.classList.add('completed');
+                btn.innerHTML = 'مكتمل ✅';
+                btn.classList.add('bg-brand-100', 'text-brand-700');
+            } else {
+                // Unmark
+                appState.completedQuestions.splice(index, 1);
+                card.classList.remove('completed');
+                btn.innerHTML = 'تحديد كمكتمل ✓';
+                btn.classList.remove('bg-brand-100', 'text-brand-700');
+            }
+            
+            // Save state (optional local storage enhancement, safe to use here)
+            try {
+                localStorage.setItem('completedExamsData', JSON.stringify(appState.completedQuestions));
+            } catch(e) {}
+        }
+
+        // Initialize UI from State
+        function initUI() {
+            appState.completedQuestions.forEach(qId => {
+                const card = document.getElementById(qId);
+                if (card) {
+                    card.classList.add('completed');
+                    const btn = card.querySelector('button');
+                    btn.innerHTML = 'مكتمل ✅';
+                    btn.classList.add('bg-brand-100', 'text-brand-700');
+                }
+            });
+        }
+
+        // Chart.js Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            initUI();
+
+            const ctx = document.getElementById('topicsChart').getContext('2d');
+            
+            // Data derived conceptually from the exams content
+            const chartData = {
+                labels: [
+                    'فصائل الدم والعامل الريسي',
+                    'تداخل الفعل الجيني (القرع/العرف)',
+                    'سلسلة أليلات لون الفراء',
+                    'مفاهيم وتعاليل عامة'
+                ],
+                datasets: [{
+                    data: [35, 25, 20, 20],
+                    backgroundColor: [
+                        '#0d9488', // Teal-600
+                        '#d97706', // Amber-600
+                        '#475569', // Slate-600
+                        '#a8a29e'  // Stone-400
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 4
+                }]
+            };
+
+            const chartConfig = {
+                type: 'doughnut',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Cairo', sans-serif",
+                                    size: 13
+                                },
+                                color: '#292524'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ' ' + context.label + ': ' + context.parsed + '%';
+                                }
+                            },
+                            bodyFont: {
+                                family: "'Cairo', sans-serif"
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            };
+
+            new Chart(ctx, chartConfig);
+        });
+    </script>
+</body>
+</html>
